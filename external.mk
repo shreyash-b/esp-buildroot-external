@@ -9,3 +9,7 @@ include $(sort $(filter-out \
 
 OPENSBI_DEPENDENCIES += host-esp-cross-linker-wrapper
 UBOOT_DEPENDENCIES += host-esp-cross-linker-wrapper
+
+# The DT overlays Buildroot built for the kernel, in-tree or from an image's
+# own dts/ directory. The board post-image script merges them into the DTB.
+EXTRA_ENV += ESP_LINUX_DTBOS="$(notdir $(filter %.dtbo,$(LINUX_DTBS)))"

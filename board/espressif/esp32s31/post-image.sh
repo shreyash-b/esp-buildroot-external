@@ -32,10 +32,13 @@ has_rootfs_node() {
 }
 
 apply_kernel_overlays() {
-    [ -n "${BR2_LINUX_KERNEL_INTREE_DTSO_NAMES:-}" ] || return 0
+    # ESP_LINUX_DTBOS is the list of overlays Buildroot built for this
+    # kernel (see external.mk).
+    [ -n "${ESP_LINUX_DTBOS:-}" ] || return 0
 
-    local dtb_name dtb merged_dtb overlay overlay_name
+    local dtb_name dtb merged_dtb overlay_name
     local overlays=()
+
     dtb_name="$(basename "${BR2_LINUX_KERNEL_INTREE_DTS_NAME%% *}").dtb"
     dtb="$IMAGES_DIR/$dtb_name"
     merged_dtb="${dtb}.merged"
@@ -49,8 +52,7 @@ apply_kernel_overlays() {
         exit 1
     }
 
-    for overlay in ${BR2_LINUX_KERNEL_INTREE_DTSO_NAMES}; do
-        overlay_name="$(basename "$overlay").dtbo"
+    for overlay_name in $ESP_LINUX_DTBOS; do
         [ -f "$IMAGES_DIR/$overlay_name" ] || {
             echo "✗ Error: kernel DT overlay not found: $IMAGES_DIR/$overlay_name"
             exit 1
