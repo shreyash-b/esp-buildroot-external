@@ -1,0 +1,8 @@
+config BR2_PACKAGE_ESP_LINUX_HELLO_PYTHON
+	bool "ESP Linux hello-python"
+	depends on BR2_PACKAGE_PYTHON3
+	help
+	  Minimal Python script that prints "Hello, ESP Linux!" with the
+	  Python version and exits.
+
+	  https://github.com/espressif/esp-linux-examples
