@@ -1,0 +1,21 @@
+# Minimal ESP Launchpad configuration for one ESP32-S31 example image.
+#
+# Minimal Launchpad flashes only the first app of a configuration, so the
+# launchpad workflow renders one copy per example, replacing @APP@, @NAME@
+# and @BASE_URL@, and serves it next to the example README converted to
+# Markdown. @PARTS@ and @ADDRESSES@ come from the build's flash_args, one
+# entry per flash slot. Part URLs are not resolved against anything, so they
+# must be absolute.
+
+esp_toml_version = 1.0
+multipart = true
+chip = "ESP32-S31"
+supported_apps = ["@NAME@"]
+
+[[portConnectionOptions]]
+console_baudrate = 115200
+
+["@NAME@"]
+readme.text = "@BASE_URL@/@APP@.md"
+image.esp32-s31.parts = [@PARTS@]
+image.esp32-s31.addresses = [@ADDRESSES@]

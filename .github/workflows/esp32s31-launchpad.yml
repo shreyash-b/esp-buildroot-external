@@ -1,0 +1,147 @@
+name: ESP32-S31 Launchpad
+
+on:
+  push:
+    branches:
+      - buildroot/v2025.02-esp32s31
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.app }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: hello-world
+            name: Hello World
+            example: examples/get-started/hello-world
+            defconfig: espressif_esp32s31_function_core_board_nor_hello_world_defconfig
+          - app: hello-python
+            name: Hello Python
+            example: examples/get-started/hello-python
+            defconfig: espressif_esp32s31_function_core_board_nor_hello_python_defconfig
+          - app: blink
+            name: Blink
+            example: examples/get-started/blink
+            defconfig: espressif_esp32s31_function_core_board_nor_blink_defconfig
+          - app: system-dashboard
+            name: System Dashboard
+            example: examples/network/system-dashboard
+            defconfig: espressif_esp32s31_function_core_board_nor_system_dashboard_defconfig
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: external
+
+      # The S31 flash image is packed with esptool, which must know the chip.
+      - name: Install esptool
+        run: |
+          python3 -m venv "$RUNNER_TEMP/esptool"
+          "$RUNNER_TEMP/esptool/bin/pip" install --quiet 'esptool>=5.3.1'
+          echo "ESP_ESPTOOL=$RUNNER_TEMP/esptool/bin/esptool" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: espressif/buildroot
+          ref: integration/v2025.02
+          path: buildroot
+          persist-credentials: false
+
+      - name: Configure
+        run: >
+          make -C buildroot BR2_EXTERNAL="$GITHUB_WORKSPACE/external"
+          O="$GITHUB_WORKSPACE/output" ${{ matrix.defconfig }}
+
+      - name: Build
+        run: make -C output -j"$(nproc)"
+
+      # flash_args lists one "offset file" pair per flash slot after its
+      # first line of esptool flash settings. The example's name and README
+      # travel with the slots so that the deploy job needs no list of its own.
+      - name: Stage the flash slots and the example README
+        env:
+          NAME: ${{ matrix.name }}
+          EXAMPLE: ${{ matrix.example }}
+        run: |
+          mkdir image
+          cp output/images/flash_args image/
+          tail -n +2 output/images/flash_args | while read -r offset file; do
+            cp "output/images/$file" image/
+          done
+          strings image/xipImage | grep -m1 'Linux version'
+          cp output/build/*/"$EXAMPLE"/README.rst image/
+          echo "ESP32-S31 Linux: $NAME" > image/name
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.app }}
+          path: image/
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: board/espressif/esp32s31/launchpad
+
+      - name: Install pandoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pandoc
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: site/esp32s31
+
+      # Launchpad renders Markdown; the examples document themselves in RST.
+      - name: Render the Launchpad configurations and readmes
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          base_url="${PAGES_URL%/}/esp32s31"
+          echo "## Minimal Launchpad" >> "$GITHUB_STEP_SUMMARY"
+          for dir in site/esp32s31/*/; do
+            app=$(basename "$dir")
+            name=$(cat "$dir/name")
+            slots=$(tail -n +2 "$dir/flash_args")
+            parts=$(awk -v url="$base_url/$app" \
+              '{ printf "%s\"%s/%s\"", (NR > 1 ? ", " : ""), url, $2 }' <<<"$slots")
+            addresses=$(awk \
+              '{ printf "%s\"%s\"", (NR > 1 ? ", " : ""), $1 }' <<<"$slots")
+            sed -e "s|@BASE_URL@|$base_url|g" -e "s|@APP@|$app|g" \
+              -e "s|@NAME@|$name|g" -e "s|@PARTS@|$parts|" \
+              -e "s|@ADDRESSES@|$addresses|" \
+              board/espressif/esp32s31/launchpad/launchpad.toml.in \
+              > "site/esp32s31/$app.toml"
+            pandoc -f rst -t gfm -o "site/esp32s31/$app.md" "$dir/README.rst"
+            rm "$dir/name" "$dir/README.rst"
+            echo "- $name: https://espressif.github.io/esp-launchpad/minimal-launchpad/?flashConfigURL=$base_url/$app.toml" \
+              >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5

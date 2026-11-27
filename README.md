@@ -7,19 +7,31 @@
 This BR2_EXTERNAL tree builds the ESP32-S31 NOR boot stack and root filesystem
 with Buildroot 2025.02.
 
+## Try it in the browser
+
+ESP Launchpad flashes prebuilt images of the example configurations to an
+ESP32-S31-Function-CoreBoard-1 from a Chromium-based browser, with no local
+build. Flashing erases the whole flash first.
+
+| Example | |
+|---------|---|
+| [hello-world](https://github.com/espressif/esp-linux-examples/tree/main/examples/get-started/hello-world) | [Flash with ESP Launchpad](https://espressif.github.io/esp-launchpad/minimal-launchpad/?flashConfigURL=https://espressif.github.io/esp-buildroot-external/esp32s31/hello-world.toml) |
+| [hello-python](https://github.com/espressif/esp-linux-examples/tree/main/examples/get-started/hello-python) | [Flash with ESP Launchpad](https://espressif.github.io/esp-launchpad/minimal-launchpad/?flashConfigURL=https://espressif.github.io/esp-buildroot-external/esp32s31/hello-python.toml) |
+| [blink](https://github.com/espressif/esp-linux-examples/tree/main/examples/get-started/blink) (GPIO4) | [Flash with ESP Launchpad](https://espressif.github.io/esp-launchpad/minimal-launchpad/?flashConfigURL=https://espressif.github.io/esp-buildroot-external/esp32s31/blink.toml) |
+| [system-dashboard](https://github.com/espressif/esp-linux-examples/tree/main/examples/network/system-dashboard) (Ethernet) | [Flash with ESP Launchpad](https://espressif.github.io/esp-launchpad/minimal-launchpad/?flashConfigURL=https://espressif.github.io/esp-buildroot-external/esp32s31/system-dashboard.toml) |
+
 ## Prerequisites
 
-Clone the matching upstream Buildroot release to a local path:
+Clone Espressif's Buildroot fork to a local path:
 
 ```sh
-git clone --branch 2025.02.x --depth 1 \
-  https://gitlab.com/buildroot.org/buildroot.git <path-to-buildroot>
+git clone --branch integration/v2025.02 --depth 1 \
+  https://github.com/espressif/buildroot.git <path-to-buildroot>
 ```
 
-Buildroot 2025.02 is an LTS series. Use the latest available `2025.02.x`
-release and keep the checkout updated with upstream bug-fix releases. This
-external tree requires Buildroot 2025.02.11 or newer; older revisions may fail
-to build with recent host GCC versions.
+Its `integration/v2025.02` branch is Buildroot 2025.02 with the Espressif
+changes this external tree relies on, such as keeping unneeded RISC-V musl
+loaders out of the root filesystem.
 
 ## Configure
 
