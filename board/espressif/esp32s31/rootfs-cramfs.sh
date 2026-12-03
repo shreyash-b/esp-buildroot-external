@@ -7,7 +7,8 @@
 #
 # Runs inside fakeroot (so file ownership/modes are packed as root), with
 # $1 = TARGET_DIR. Output: $BINARIES_DIR/rootfs.cramfs, merged into
-# s31_full_flash.bin at the rootfs slot defined by esp32s31-layout.cfg.
+# s31_full_flash.bin at the rootfs slot of the flash layout. The packager
+# checks that it fits.
 set -e
 
 TARGET="${1:?usage: rootfs-cramfs.sh TARGET_DIR}"
@@ -20,8 +21,3 @@ echo "rootfs-cramfs: mkcramfs $TARGET -> rootfs.cramfs"
 
 sz=$(stat -c%s "$BINARIES_DIR/rootfs.cramfs")
 printf 'rootfs-cramfs: rootfs.cramfs = %d bytes (%d KB)\n' "$sz" "$((sz / 1024))"
-# The rootfs starts at 0xC00000 in a 16 MiB flash, leaving a 4 MiB slot.
-if [ "$sz" -gt $((4 * 1024 * 1024)) ]; then
-	echo "rootfs-cramfs: ERROR rootfs.cramfs exceeds the 4 MiB flash slot"
-	exit 1
-fi

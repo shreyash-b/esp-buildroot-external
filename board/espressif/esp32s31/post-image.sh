@@ -17,13 +17,27 @@ set -a
 source "${BR2_CONFIG:-${CONFIG_DIR:+$CONFIG_DIR/.config}}" >/dev/null 2>&1 || true
 set +a
 
-apply_kernel_overlays() {
-    [ -n "${BR2_LINUX_KERNEL_INTREE_DTSO_NAMES:-}" ] || return 0
+fdtoverlay="${HOST_DIR}/bin/fdtoverlay"
+fdtget="${HOST_DIR}/bin/fdtget"
 
-    local dtb_name dtb merged_dtb overlay overlay_name
+# True when the DTB has a /soc/flash@* node with linux,mtd-name = "rootfs".
+# The kernel mounts root=mtd:rootfs by that name; the address depends on
+# the flash layout.
+has_rootfs_node() {
+    local node
+    for node in $("$fdtget" -l "$1" /soc 2>/dev/null | grep '^flash@'); do
+        [ "$("$fdtget" "$1" "/soc/$node" linux,mtd-name 2>/dev/null)" = rootfs ] && return 0
+    done
+    return 1
+}
+
+apply_kernel_overlays() {
+    # ESP_LINUX_DTBOS is the list of overlays Buildroot built for this
+    # kernel (see external.mk).
+    [ -n "${ESP_LINUX_DTBOS:-}" ] || return 0
+
+    local dtb_name dtb merged_dtb overlay_name
     local overlays=()
-    local fdtoverlay="${HOST_DIR}/bin/fdtoverlay"
-    local fdtget="${HOST_DIR}/bin/fdtget"
 
     dtb_name="$(basename "${BR2_LINUX_KERNEL_INTREE_DTS_NAME%% *}").dtb"
     dtb="$IMAGES_DIR/$dtb_name"
@@ -38,8 +52,7 @@ apply_kernel_overlays() {
         exit 1
     }
 
-    for overlay in ${BR2_LINUX_KERNEL_INTREE_DTSO_NAMES}; do
-        overlay_name="$(basename "$overlay").dtbo"
+    for overlay_name in $ESP_LINUX_DTBOS; do
         [ -f "$IMAGES_DIR/$overlay_name" ] || {
             echo "✗ Error: kernel DT overlay not found: $IMAGES_DIR/$overlay_name"
             exit 1
@@ -50,15 +63,9 @@ apply_kernel_overlays() {
     echo "Applying kernel DT overlays to $dtb_name"
     "$fdtoverlay" -i "$dtb" -o "$merged_dtb" "${overlays[@]}"
 
-    if [ -x "$fdtget" ]; then
-        local rootfs_mtd_name
-        rootfs_mtd_name="$(
-            "$fdtget" "$merged_dtb" /soc/flash@40b00000 linux,mtd-name 2>/dev/null || true
-        )"
-        if [ "$rootfs_mtd_name" != "rootfs" ]; then
-            echo "✗ Error: merged ESP32-S31 DTB does not define the rootfs MTD device"
-            exit 1
-        fi
+    if [ -x "$fdtget" ] && ! has_rootfs_node "$merged_dtb"; then
+        echo "✗ Error: merged ESP32-S31 DTB does not define the rootfs MTD device"
+        exit 1
     fi
 
     mv "$merged_dtb" "$dtb"

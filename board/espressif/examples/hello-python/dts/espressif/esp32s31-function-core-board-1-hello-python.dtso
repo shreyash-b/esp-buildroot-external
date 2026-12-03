@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+// SPDX-License-Identifier: CC0-1.0
+
+/*
+ * Rootfs window of the hello-python image on the ESP32-S31 Function Core
+ * Board 1. Replaces the kernel's test-generic overlay.
+ *
+ * The rootfs slot is at flash offset 0x900000 (see layout.cfg), which the
+ * flash map (0x100000 -> 0x40000000) puts at 0x40800000. The window is
+ * 8 MiB because physmap rounds an mtd-rom window down to a power of two
+ * and cramfs cannot map past that. The last MiB is beyond the end of a
+ * 16 MiB flash; cramfs never reads it.
+ */
+
+/dts-v1/;
+/plugin/;
+
+&{/soc} {
+	flash@40800000 {
+		compatible = "mtd-rom";
+		reg = <0x40800000 0x00800000>;
+		bank-width = <4>;
+		linux,mtd-name = "rootfs";
+	};
+};
