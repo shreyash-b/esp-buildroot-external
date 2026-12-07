@@ -1,0 +1,24 @@
+---
+schema_version: 1
+framework: buildroot
+bindings:
+  - example: blink
+    profile: esp32s31-function-core-board-1-buildroot-nor
+    package: esp-linux-blink
+    image_defconfig: >-
+      espressif_esp32s31_function_core_board_nor_blink_defconfig
+  - example: hello-python
+    profile: esp32s31-function-core-board-1-buildroot-nor
+    package: esp-linux-hello-python
+    image_defconfig: >-
+      espressif_esp32s31_function_core_board_nor_hello_python_defconfig
+  - example: hello-world
+    profile: esp32s31-function-core-board-1-buildroot-nor
+    package: esp-linux-hello-world
+    image_defconfig: >-
+      espressif_esp32s31_function_core_board_nor_hello_world_defconfig
+  - example: system-dashboard
+    profile: esp32s31-function-core-board-1-buildroot-nor
+    package: esp-system-dashboard
+    image_defconfig: >-
+      espressif_esp32s31_function_core_board_nor_system_dashboard_defconfig
