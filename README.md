@@ -3,6 +3,8 @@
 > **⚠️ Espressif Integration**: This repository provides Buildroot integration and configurations for ESP32S31.
 > **⚠️ Developer Preview**: This branch (`buildroot/v2025.02-esp32s31`) is currently in developer preview and is **not yet recommended for production use**.
 > For branch strategy and maintenance policy, see the [Branch Strategy](#branch-strategy) section below.
+> **⚠️ Force-pushed**: This fork's default branch (`feat/esp32s31-launchpad`) is automatically rebased onto
+> `espressif/esp-buildroot-external` (`buildroot/v2025.02-esp32s31`) and force-pushed. Do not base work on it without expecting history rewrites.
 
 This BR2_EXTERNAL tree builds the ESP32-S31 NOR boot stack and root filesystem
 with Buildroot 2025.02.
