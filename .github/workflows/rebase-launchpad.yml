@@ -1,0 +1,53 @@
+name: Rebase onto Espressif upstream
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rebase-upstream
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/espressif/esp-buildroot-external.git
+  UPSTREAM_BRANCH: buildroot/v2025.02-esp32s31
+  TARGET_BRANCH: feat/esp32s31-launchpad
+
+jobs:
+  rebase:
+    name: Rebase ${{ github.event.repository.default_branch }} onto upstream
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+          fetch-depth: 0
+          # Pushing rebased commits that carry .github/workflows changes needs
+          # a token with the `workflow` scope; GITHUB_TOKEN cannot have it.
+          token: ${{ secrets.REBASE_PUSH_TOKEN || github.token }}
+
+      - name: Rebase and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch "$UPSTREAM_URL" "$UPSTREAM_BRANCH"
+          upstream=$(git rev-parse FETCH_HEAD)
+
+          if git merge-base --is-ancestor "$upstream" HEAD; then
+            echo "$TARGET_BRANCH already contains $UPSTREAM_BRANCH"
+            exit 0
+          fi
+
+          expected=$(git rev-parse HEAD)
+          if ! git rebase "$upstream"; then
+            git rebase --abort
+            echo "::error::Rebasing $TARGET_BRANCH onto $UPSTREAM_BRANCH has conflicts; rebase manually."
+            exit 1
+          fi
+
+          git push --force-with-lease="$TARGET_BRANCH:$expected" origin "HEAD:refs/heads/$TARGET_BRANCH"
